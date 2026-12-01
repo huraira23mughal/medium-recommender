@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medium Article Recommender</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --accent-soft: #dcfce7;
+      --accent-text: #166534;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.07), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top center, #ecfdf5 0%, var(--bg) 38%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-dot.ready {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .docs-link {
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .docs-link:hover {
+      background: var(--surface-soft);
+      border-color: #cbd5e1;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.45rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto;
+      font-size: 1rem;
+    }
+
+    .search-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field span.hint {
+      font-weight: 400;
+      color: var(--subtle);
+      font-size: 0.8rem;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    }
+
+    .examples-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .examples-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--subtle);
+      margin-right: 2px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--accent-soft);
+      border-color: #86efac;
+      color: var(--accent-text);
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .top-k-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .top-k-wrap select {
+      width: auto;
+      padding: 8px 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .alert {
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .alert.error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .alert.info {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .results-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .results-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .results-meta {
+      font-size: 0.85rem;
+      color: var(--subtle);
+    }
+
+    .results-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .article-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+
+    .article-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .rank-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .article-card:nth-child(1) .rank-badge {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .article-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 4px;
+    }
+
+    .article-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .article-title a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    .article-url {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--subtle);
+      word-break: break-all;
+      margin-bottom: 10px;
+      text-decoration: none;
+    }
+
+    .article-url:hover {
+      color: var(--accent-hover);
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+
+    .stat-pill.claps {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .keywords-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .kw-tag {
+      font-size: 0.76rem;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--subtle);
+    }
+
+    .raw-json-box {
+      display: none;
+      margin-top: 20px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 20px;
+      color: var(--subtle);
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">M</div>
+        <span>Medium Article Recommender</span>
+      </div>
+      <div class="nav-actions">
+        <div class="status-pill" id="statusPill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Checking dataset...</span>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs (Swagger)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Find Top-Clapped Medium Articles</h1>
+      <p>
+        Enter a topic, question, or keywords. Our recommender matches similar Medium articles
+        and ranks the best matches by total claps.
+      </p>
+    </section>
+
+    <section class="search-card">
+      <form id="searchForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="textInput">Topic or Text <span class="hint">(optional if keywords given)</span></label>
+            <input
+              type="text"
+              id="textInput"
+              placeholder="e.g., How to learn Machine Learning?"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="keywordsInput">Keywords <span class="hint">(comma-separated)</span></label>
+            <input
+              type="text"
+              id="keywordsInput"
+              placeholder="e.g., Python, AI, Deep Learning"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="examples-row">
+          <span class="examples-label">Try an example:</span>
+          <button type="button" class="chip" data-text="How to learn Machine Learning?" data-keywords="Python, AI, Machine Learning">Machine Learning &amp; AI</button>
+          <button type="button" class="chip" data-text="Modern JavaScript frameworks and frontend" data-keywords="JavaScript, Programming">JavaScript</button>
+          <button type="button" class="chip" data-text="Load testing and Spring Boot unit testing" data-keywords="Java, Spring Boot, Testing">Backend &amp; Testing</button>
+          <button type="button" class="chip" data-text="Blockchain and Ethereum smart contracts" data-keywords="Ethereum, Blockchain">Blockchain</button>
+          <button type="button" class="chip" data-text="Product design and user experience" data-keywords="Design, UX">Design &amp; UX</button>
+        </div>
+
+        <div class="actions-row">
+          <div class="top-k-wrap">
+            <label for="topKSelect">Results:</label>
+            <select id="topKSelect">
+              <option value="5">Top 5</option>
+              <option value="10" selected>Top 10</option>
+              <option value="20">Top 20</option>
+            </select>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+            <button type="submit" class="btn-primary" id="submitBtn">
+              <span class="spinner" id="spinner"></span>
+              <span id="submitText">Recommend Articles</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <div class="alert error" id="errorBox"></div>
+    <div class="alert info" id="infoBox"></div>
+
+    <div class="results-header" id="resultsHeader">
+      <div>
+        <div class="results-title" id="resultsTitle">Recommended Articles</div>
+        <div class="results-meta" id="resultsMeta"></div>
+      </div>
+      <button type="button" class="btn-secondary" id="toggleJsonBtn">Show Raw JSON</button>
+    </div>
+
+    <div class="results-list" id="resultsList">
+      <div class="empty-state">
+        Enter a topic or keywords above (or click any example chip) to get the top 10 most-clapped matching articles.
+      </div>
+    </div>
+
+    <pre class="raw-json-box" id="rawJsonBox"></pre>
+  </main>
+
+  <script>
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const searchForm = document.getElementById("searchForm");
+    const textInput = document.getElementById("textInput");
+    const keywordsInput = document.getElementById("keywordsInput");
+    const topKSelect = document.getElementById("topKSelect");
+    const submitBtn = document.getElementById("submitBtn");
+    const submitText = document.getElementById("submitText");
+    const spinner = document.getElementById("spinner");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBox = document.getElementById("errorBox");
+    const infoBox = document.getElementById("infoBox");
+    const resultsHeader = document.getElementById("resultsHeader");
+    const resultsTitle = document.getElementById("resultsTitle");
+    const resultsMeta = document.getElementById("resultsMeta");
+    const resultsList = document.getElementById("resultsList");
+    const toggleJsonBtn = document.getElementById("toggleJsonBtn");
+    const rawJsonBox = document.getElementById("rawJsonBox");
+
+    let lastResponseData = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+      infoBox.style.display = "none";
+    }
+
+    function clearMessages() {
+      errorBox.style.display = "none";
+      infoBox.style.display = "none";
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (data.status === "ok") {
+          statusDot.classList.add("ready");
+          statusText.textContent = `${data.indexed_articles.toLocaleString()} articles indexed`;
+        } else {
+          statusDot.classList.remove("ready");
+          statusText.textContent = "Dataset empty (run scraper.py)";
+        }
+      } catch {
+        statusText.textContent = "API unreachable";
+      }
+    }
+
+    function renderResults(data) {
+      lastResponseData = data;
+      rawJsonBox.textContent = JSON.stringify(data, null, 2);
+      resultsHeader.style.display = "flex";
+      resultsTitle.textContent = `Top ${data.count} Recommended Articles`;
+      resultsMeta.textContent = `Sorted by claps from ${data.total_indexed_articles.toLocaleString()} indexed articles`;
+
+      if (!data.results || data.results.length === 0) {
+        resultsList.innerHTML = `
+          <div class="empty-state">
+            No matching articles were found for this query. Try broader words or different keywords.
+          </div>
+        `;
+        return;
+      }
+
+      resultsList.innerHTML = data.results.map((item, idx) => {
+        const kws = (item.keywords || "")
+          .split(",")
+          .map(k => k.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        const matchPct = Math.round((item.similarity_score || 0) * 100);
+        const readMins = item.reading_time ? `${Math.max(1, Math.round(item.reading_time))} min read` : "";
+        const author = item.author_name ? `By ${escapeHtml(item.author_name)}` : "";
+
+        return `
+          <article class="article-card">
+            <div class="rank-badge">#${idx + 1}</div>
+            <div>
+              <h2 class="article-title">
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+                  ${escapeHtml(item.title)}
+                </a>
+              </h2>
+              <a class="article-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+                ${escapeHtml(item.url)}
+              </a>
+              <div class="stats-row">
+                <span class="stat-pill claps">&#128079; ${Number(item.claps || 0).toLocaleString()} claps</span>
+                <span class="stat-pill">Match: ${matchPct}% (${item.similarity_score})</span>
+                ${author ? `<span class="stat-pill">${author}</span>` : ""}
+                ${readMins ? `<span class="stat-pill">${readMins}</span>` : ""}
+              </div>
+              ${kws.length ? `
+                <div class="keywords-row">
+                  ${kws.map(k => `<span class="kw-tag">${escapeHtml(k)}</span>`).join("")}
+                </div>
+              ` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function runSearch(e) {
+      if (e) e.preventDefault();
+      clearMessages();
+
+      const text = textInput.value.trim();
+      const keywords = keywordsInput.value.trim();
+      const top_k = Number(topKSelect.value) || 10;
+
+      if (!text && !keywords) {
+        showError("Please enter either Topic / Text or Keywords.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      spinner.style.display = "inline-block";
+      submitText.textContent = "Searching...";
+
+      try {
+        const res = await fetch("/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: text || null,
+            keywords: keywords || null,
+            top_k,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.detail || "Request failed.");
+          return;
+        }
+        renderResults(data);
+      } catch (err) {
+        showError("Could not connect to the API server.");
+      } finally {
+        submitBtn.disabled = false;
+        spinner.style.display = "none";
+        submitText.textContent = "Recommend Articles";
+      }
+    }
+
+    searchForm.addEventListener("submit", runSearch);
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        textInput.value = btn.dataset.text || "";
+        keywordsInput.value = btn.dataset.keywords || "";
+        runSearch();
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      textInput.value = "";
+      keywordsInput.value = "";
+      clearMessages();
+      resultsHeader.style.display = "none";
+      rawJsonBox.style.display = "none";
+      toggleJsonBtn.textContent = "Show Raw JSON";
+      resultsList.innerHTML = `
+        <div class="empty-state">
+          Enter a topic or keywords above (or click any example chip) to get the top 10 most-clapped matching articles.
+        </div>
+      `;
+    });
+
+    toggleJsonBtn.addEventListener("click", () => {
+      const isHidden = rawJsonBox.style.display === "none" || rawJsonBox.style.display === "";
+      rawJsonBox.style.display = isHidden ? "block" : "none";
+      toggleJsonBtn.textContent = isHidden ? "Hide Raw JSON" : "Show Raw JSON";
+    });
+
+    loadHealth();
+  </script>
+</body>
+</html>
